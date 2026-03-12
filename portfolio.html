@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepChartt — Portfolio Terminal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #0B0F1A;
+            --card: #111827;
+            --card-hover: #1a2235;
+            --border: #1E293B;
+            --accent: #2563EB;
+            --accent-hover: #3b7bf7;
+            --profit: #22C55E;
+            --loss: #EF4444;
+            --text: #E2E8F0;
+            --text-muted: #64748B;
+            --text-dim: #334155;
+        }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; display: flex; min-height: 100vh; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 220px;
+            background: #080B14;
+            border-right: 1px solid var(--border);
+            padding: 24px 0;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            z-index: 100;
+        }
+        .sidebar-logo {
+            padding: 0 24px;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 32px;
+        }
+        .sidebar-logo span { color: var(--accent); }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.15s;
+            border-left: 3px solid transparent;
+        }
+        .nav-item:hover { color: var(--text); background: #0f1525; }
+        .nav-item.active {
+            color: var(--accent);
+            background: #0f1525;
+            border-left-color: var(--accent);
+        }
+        .nav-item svg { width: 18px; height: 18px; }
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 16px 24px;
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* MAIN */
+        .main { margin-left: 220px; flex: 1; padding: 24px 32px; width: calc(100% - 220px); }
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* HEADER */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .page-title { font-size: 22px; font-weight: 700; }
+
+        /* BUTTONS */
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.15s;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-danger { background: var(--loss); color: #fff; }
+        .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+        .btn-ghost:hover { border-color: var(--text-muted); color: var(--text); }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+        /* CARDS */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .stat-sub { font-size: 12px; margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+
+        /* CHART */
+        .chart-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .chart-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; color: var(--text-muted); }
+
+        /* TABLE */
+        .table-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            text-align: left;
+            padding: 12px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+        }
+        tbody td {
+            padding: 12px;
+            font-size: 13px;
+            border-bottom: 1px solid #0e1525;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        tbody tr:hover { background: var(--card-hover); }
+        .text-profit { color: var(--profit); }
+        .text-loss { color: var(--loss); }
+        .text-muted { color: var(--text-muted); }
+        .ticker-name { font-weight: 600; color: #fff; }
+        .badge {
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-buy { background: #22C55E18; color: var(--profit); }
+        .badge-sell { background: #EF444418; color: var(--loss); }
+
+        /* MODAL */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 28px;
+            width: 440px;
+            max-width: 95%;
+        }
+        .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; }
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 14px;
+            font-family: 'JetBrains Mono', monospace;
+            outline: none;
+        }
+        .form-input:focus { border-color: var(--accent); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-select {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            cursor: pointer;
+        }
+        .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+
+        /* WATCHLIST */
+        .watchlist-input-row { display: flex; gap: 12px; margin-bottom: 16px; }
+        .watchlist-input-row .form-input { flex: 1; }
+
+        .empty-state { text-align: center; padding: 48px; color: var(--text-dim); }
+        .empty-state p { margin-top: 8px; font-size: 14px; }
+
+        @media (max-width: 900px) {
+            .sidebar { width: 60px; }
+            .sidebar-logo, .nav-item span, .sidebar-footer { display: none; }
+            .nav-item { justify-content: center; padding: 12px; }
+            .main { margin-left: 60px; width: calc(100% - 60px); padding: 16px; }
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="sidebar-logo">DEEP<span>CHARTT</span></div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+    </div>
+    <div class="nav-item" onclick="showPage('trades')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        <span>Trades</span>
+    </div>
+    <div class="nav-item" onclick="showPage('portfolio')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 010-4h14v4"/><path d="M3 5v14a2 2 0 002 2h16v-5"/><path d="M18 12a2 2 0 000 4h4v-4h-4z"/></svg>
+        <span>Portfolio</span>
+    </div>
+    <div class="nav-item" onclick="showPage('watchlist')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Watchlist</span>
+    </div>
+    <div class="sidebar-footer">v1.0 — Portfolio Terminal</div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dashboard">
+        <div class="page-header">
+            <div class="page-title">Dashboard</div>
+            <button class="btn btn-primary" onclick="openTradeModal()">+ New Trade</button>
+        </div>
+        <div class="stats-row" id="dashboard-stats"></div>
+        <div class="chart-card">
+            <div class="chart-title">Portfolio Performance</div>
+            <canvas id="perfChart" height="80"></canvas>
+        </div>
+        <div class="table-card">
+            <div class="chart-title">Positions</div>
+            <table>
+                <thead><tr><th>Ticker</th><th>Qty</th><th>Avg Price</th><th>Current</th><th>Market Value</th><th>PnL</th><th>Weight</th></tr></thead>
+                <tbody id="positions-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TRADES PAGE -->
+    <div class="page" id="page-trades">
+        <div class="page-header">
+            <div class="page-title">Trades</div>
+            <button class="btn btn-primary" onclick="openTradeModal()">+ New Trade</button>
+        </div>
+        <div class="table-card">
+            <table>
+                <thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Qty</th><th>Price</th><th>Fees</th><th>Total</th><th></th></tr></thead>
+                <tbody id="trades-body"></tbody>
+            </table>
+            <div class="empty-state" id="trades-empty" style="display:none;">
+                <p>No trades yet. Add your first trade to get started.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PORTFOLIO PAGE -->
+    <div class="page" id="page-portfolio">
+        <div class="page-header">
+            <div class="page-title">Portfolio</div>
+        </div>
+        <div class="stats-row" id="portfolio-stats"></div>
+        <div class="charts-row" style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px;">
+            <div class="chart-card">
+                <div class="chart-title">Allocation by Asset</div>
+                <canvas id="allocChart" height="200"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">PnL by Position</div>
+                <canvas id="pnlChart" height="200"></canvas>
+            </div>
+        </div>
+        <div class="table-card">
+            <div class="chart-title">All Positions</div>
+            <table>
+                <thead><tr><th>Ticker</th><th>Qty</th><th>Avg Price</th><th>Current</th><th>Market Value</th><th>PnL</th><th>PnL %</th><th>Weight</th></tr></thead>
+                <tbody id="portfolio-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- WATCHLIST PAGE -->
+    <div class="page" id="page-watchlist">
+        <div class="page-header">
+            <div class="page-title">Watchlist</div>
+        </div>
+        <div class="table-card">
+            <div class="watchlist-input-row">
+                <input type="text" class="form-input" id="watchlist-ticker" placeholder="Ticker (e.g. AAPL, bitcoin)">
+                <select class="form-select" id="watchlist-type" style="width:140px; flex:none;">
+                    <option value="accion">Stock</option>
+                    <option value="crypto">Crypto</option>
+                </select>
+                <button class="btn btn-primary" onclick="addWatchlistItem()">Add</button>
+            </div>
+            <table>
+                <thead><tr><th>Ticker</th><th>Type</th><th>Price</th><th>Status</th><th></th></tr></thead>
+                <tbody id="watchlist-body"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- TRADE MODAL -->
+<div class="modal-overlay" id="tradeModal">
+    <div class="modal">
+        <div class="modal-title">New Trade</div>
+        <div class="form-group">
+            <label class="form-label">Date</label>
+            <input type="date" class="form-input" id="trade-date">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Ticker</label>
+                <input type="text" class="form-input" id="trade-ticker" placeholder="AAPL">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Side</label>
+                <select class="form-select" id="trade-side">
+                    <option value="buy">Buy</option>
+                    <option value="sell">Sell</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Quantity</label>
+                <input type="number" class="form-input" id="trade-qty" placeholder="10" step="any">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Price</label>
+                <input type="number" class="form-input" id="trade-price" placeholder="150.00" step="any">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Fees</label>
+            <input type="number" class="form-input" id="trade-fees" placeholder="0.00" step="any">
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeTradeModal()">Cancel</button>
+            <button class="btn btn-primary" onclick="saveTrade()">Save Trade</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==================== DATA STORE ====================
+function getTrades() { return JSON.parse(localStorage.getItem('dc_trades') || '[]'); }
+function saveTrades(t) { localStorage.setItem('dc_trades', JSON.stringify(t)); }
+function getWatchlist() { return JSON.parse(localStorage.getItem('dc_watchlist') || '[]'); }
+function saveWatchlist(w) { localStorage.setItem('dc_watchlist', JSON.stringify(w)); }
+function getPriceCache() { return JSON.parse(localStorage.getItem('dc_prices') || '{}'); }
+function savePriceCache(p) { localStorage.setItem('dc_prices', JSON.stringify(p)); }
+
+// ==================== PRICE FETCHING ====================
+async function fetchPrice(ticker) {
+    const cache = getPriceCache();
+    const now = Date.now();
+    if (cache[ticker] && (now - cache[ticker].ts) < 300000) return cache[ticker].price;
+
+    let price = await fetchYahoo(ticker);
+    if (price) {
+        cache[ticker] = { price, ts: now };
+        savePriceCache(cache);
+        return price;
+    }
+
+    price = await fetchCrypto(ticker);
+    if (price) {
+        cache[ticker] = { price, ts: now };
+        savePriceCache(cache);
+        return price;
+    }
+
+    return cache[ticker] ? cache[ticker].price : null;
+}
+
+async function fetchYahoo(ticker) {
+    try {
+        const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=5d`);
+        const d = await r.json();
+        if (d.chart && d.chart.result && d.chart.result[0]) {
+            return d.chart.result[0].meta.regularMarketPrice;
+        }
+    } catch(e) {}
+    return null;
+}
+
+async function fetchCrypto(id) {
+    try {
+        const r = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${id.toLowerCase()}&vs_currencies=usd`);
+        const d = await r.json();
+        if (d[id.toLowerCase()]) return d[id.toLowerCase()].usd;
+    } catch(e) {}
+    return null;
+}
+
+// ==================== POSITIONS CALC ====================
+function calcPositions(trades) {
+    const pos = {};
+    trades.sort((a, b) => new Date(a.date) - new Date(b.date));
+    trades.forEach(t => {
+        if (!pos[t.ticker]) pos[t.ticker] = { qty: 0, totalCost: 0, realized: 0 };
+        const p = pos[t.ticker];
+        if (t.side === 'buy') {
+            p.totalCost += t.qty * t.price + (t.fees || 0);
+            p.qty += t.qty;
+        } else {
+            if (p.qty > 0) {
+                const avgCost = p.totalCost / p.qty;
+                const sellQty = Math.min(t.qty, p.qty);
+                p.realized += (t.price - avgCost) * sellQty - (t.fees || 0);
+                p.totalCost -= avgCost * sellQty;
+                p.qty -= sellQty;
+            }
+        }
+    });
+    return pos;
+}
+
+// ==================== NAVIGATION ====================
+function showPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    document.querySelectorAll('.nav-item')[['dashboard','trades','portfolio','watchlist'].indexOf(name)].classList.add('active');
+    refresh();
+}
+
+// ==================== TRADE MODAL ====================
+function openTradeModal() {
+    document.getElementById('trade-date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('tradeModal').classList.add('show');
+}
+function closeTradeModal() {
+    document.getElementById('tradeModal').classList.remove('show');
+    ['trade-ticker','trade-qty','trade-price','trade-fees'].forEach(id => document.getElementById(id).value = '');
+}
+function saveTrade() {
+    const trade = {
+        id: Date.now(),
+        date: document.getElementById('trade-date').value,
+        ticker: document.getElementById('trade-ticker').value.toUpperCase().trim(),
+        side: document.getElementById('trade-side').value,
+        qty: parseFloat(document.getElementById('trade-qty').value) || 0,
+        price: parseFloat(document.getElementById('trade-price').value) || 0,
+        fees: parseFloat(document.getElementById('trade-fees').value) || 0
+    };
+    if (!trade.ticker || !trade.qty || !trade.price) return alert('Complete all fields');
+    const trades = getTrades();
+    trades.push(trade);
+    saveTrades(trades);
+    closeTradeModal();
+    refresh();
+}
+function deleteTrade(id) {
+    const trades = getTrades().filter(t => t.id !== id);
+    saveTrades(trades);
+    refresh();
+}
+
+// ==================== WATCHLIST ====================
+function addWatchlistItem() {
+    const ticker = document.getElementById('watchlist-ticker').value.trim().toUpperCase();
+    const type = document.getElementById('watchlist-type').value;
+    if (!ticker) return;
+    const wl = getWatchlist();
+    if (wl.find(w => w.ticker === ticker)) return;
+    wl.push({ ticker, type });
+    saveWatchlist(wl);
+    document.getElementById('watchlist-ticker').value = '';
+    refresh();
+}
+function removeWatchlistItem(ticker) {
+    saveWatchlist(getWatchlist().filter(w => w.ticker !== ticker));
+    refresh();
+}
+
+// ==================== RENDER ====================
+let perfChartInstance = null;
+let allocChartInstance = null;
+let pnlChartInstance = null;
+
+async function refresh() {
+    const trades = getTrades();
+    const positions = calcPositions(trades);
+
+    // Fetch prices for all positions
+    const tickers = Object.keys(positions).filter(t => positions[t].qty > 0);
+    const prices = {};
+    await Promise.all(tickers.map(async t => {
+        prices[t] = await fetchPrice(t) || 0;
+    }));
+
+    // Calc portfolio metrics
+    let totalValue = 0, totalInvested = 0;
+    const posArray = [];
+    tickers.forEach(t => {
+        const p = positions[t];
+        if (p.qty <= 0) return;
+        const avgPrice = p.totalCost / p.qty;
+        const mktValue = p.qty * (prices[t] || 0);
+        const pnl = mktValue - p.totalCost;
+        totalValue += mktValue;
+        totalInvested += p.totalCost;
+        posArray.push({ ticker: t, qty: p.qty, avgPrice, currentPrice: prices[t] || 0, mktValue, pnl });
+    });
+    const totalPnl = totalValue - totalInvested;
+    const returnPct = totalInvested > 0 ? (totalPnl / totalInvested * 100) : 0;
+
+    // Add weight
+    posArray.forEach(p => p.weight = totalValue > 0 ? (p.mktValue / totalValue * 100) : 0);
+
+    renderDashboard(totalValue, totalInvested, totalPnl, returnPct, posArray, trades);
+    renderTrades(trades);
+    renderPortfolio(totalValue, totalInvested, totalPnl, returnPct, posArray);
+    renderWatchlist(prices);
+}
+
+function fmt(n) { return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function pnlColor(n) { return n >= 0 ? 'text-profit' : 'text-loss'; }
+function pnlSign(n) { return n >= 0 ? '+' : ''; }
+
+function renderDashboard(totalValue, totalInvested, totalPnl, returnPct, positions, trades) {
+    document.getElementById('dashboard-stats').innerHTML = `
+        <div class="stat-card">
+            <div class="stat-label">Portfolio Value</div>
+            <div class="stat-value">$${fmt(totalValue)}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Invested Capital</div>
+            <div class="stat-value">$${fmt(totalInvested)}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total PnL</div>
+            <div class="stat-value ${pnlColor(totalPnl)}">${pnlSign(totalPnl)}$${fmt(totalPnl)}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Return</div>
+            <div class="stat-value ${pnlColor(returnPct)}">${pnlSign(returnPct)}${returnPct.toFixed(2)}%</div>
+        </div>
+    `;
+
+    // Positions table
+    const tbody = document.getElementById('positions-body');
+    if (positions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-muted" style="text-align:center;padding:32px;">No open positions</td></tr>';
+    } else {
+        tbody.innerHTML = positions.map(p => `
+            <tr>
+                <td class="ticker-name">${p.ticker}</td>
+                <td>${p.qty}</td>
+                <td>$${fmt(p.avgPrice)}</td>
+                <td>$${fmt(p.currentPrice)}</td>
+                <td>$${fmt(p.mktValue)}</td>
+                <td class="${pnlColor(p.pnl)}">${pnlSign(p.pnl)}$${fmt(p.pnl)}</td>
+                <td>${p.weight.toFixed(1)}%</td>
+            </tr>
+        `).join('');
+    }
+
+    // Performance chart
+    renderPerfChart(trades, positions);
+}
+
+function renderPerfChart(trades, positions) {
+    const ctx = document.getElementById('perfChart');
+    if (perfChartInstance) perfChartInstance.destroy();
+
+    if (trades.length === 0) {
+        perfChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: { labels: [''], datasets: [{ data: [0], borderColor: '#2563EB', fill: false }] },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
+        });
+        return;
+    }
+
+    // Simple performance over trades
+    const sorted = [...trades].sort((a, b) => new Date(a.date) - new Date(b.date));
+    let invested = 0;
+    const labels = [];
+    const values = [];
+    sorted.forEach(t => {
+        if (t.side === 'buy') invested += t.qty * t.price;
+        else invested -= t.qty * t.price;
+        labels.push(t.date);
+        values.push(invested);
+    });
+
+    perfChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Invested Capital',
+                data: values,
+                borderColor: '#2563EB',
+                backgroundColor: '#2563EB15',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 3,
+                pointBackgroundColor: '#2563EB',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: '#64748B', font: { size: 11 } }, grid: { color: '#1E293B' } },
+                y: { ticks: { color: '#64748B', callback: v => '$' + v.toLocaleString() }, grid: { color: '#1E293B' } }
+            }
+        }
+    });
+}
+
+function renderTrades(trades) {
+    const tbody = document.getElementById('trades-body');
+    const empty = document.getElementById('trades-empty');
+    if (trades.length === 0) {
+        tbody.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+    }
+    empty.style.display = 'none';
+    const sorted = [...trades].sort((a, b) => new Date(b.date) - new Date(a.date));
+    tbody.innerHTML = sorted.map(t => `
+        <tr>
+            <td class="text-muted">${t.date}</td>
+            <td class="ticker-name">${t.ticker}</td>
+            <td><span class="badge ${t.side === 'buy' ? 'badge-buy' : 'badge-sell'}">${t.side.toUpperCase()}</span></td>
+            <td>${t.qty}</td>
+            <td>$${fmt(t.price)}</td>
+            <td class="text-muted">$${fmt(t.fees || 0)}</td>
+            <td>$${fmt(t.qty * t.price)}</td>
+            <td><button class="btn btn-ghost btn-sm" onclick="deleteTrade(${t.id})">Delete</button></td>
+        </tr>
+    `).join('');
+}
+
+function renderPortfolio(totalValue, totalInvested, totalPnl, returnPct, positions) {
+    document.getElementById('portfolio-stats').innerHTML = `
+        <div class="stat-card">
+            <div class="stat-label">Portfolio Value</div>
+            <div class="stat-value">$${fmt(totalValue)}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Invested Capital</div>
+            <div class="stat-value">$${fmt(totalInvested)}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total PnL</div>
+            <div class="stat-value ${pnlColor(totalPnl)}">${pnlSign(totalPnl)}$${fmt(totalPnl)}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Return</div>
+            <div class="stat-value ${pnlColor(returnPct)}">${pnlSign(returnPct)}${returnPct.toFixed(2)}%</div>
+        </div>
+    `;
+
+    // Portfolio table
+    const tbody = document.getElementById('portfolio-body');
+    tbody.innerHTML = positions.map(p => {
+        const pnlPct = p.avgPrice > 0 ? ((p.currentPrice - p.avgPrice) / p.avgPrice * 100) : 0;
+        return `
+            <tr>
+                <td class="ticker-name">${p.ticker}</td>
+                <td>${p.qty}</td>
+                <td>$${fmt(p.avgPrice)}</td>
+                <td>$${fmt(p.currentPrice)}</td>
+                <td>$${fmt(p.mktValue)}</td>
+                <td class="${pnlColor(p.pnl)}">${pnlSign(p.pnl)}$${fmt(p.pnl)}</td>
+                <td class="${pnlColor(pnlPct)}">${pnlSign(pnlPct)}${pnlPct.toFixed(2)}%</td>
+                <td>${p.weight.toFixed(1)}%</td>
+            </tr>
+        `;
+    }).join('');
+
+    // Allocation chart
+    const allocCtx = document.getElementById('allocChart');
+    if (allocChartInstance) allocChartInstance.destroy();
+    const colors = ['#2563EB', '#22C55E', '#EF4444', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16'];
+    allocChartInstance = new Chart(allocCtx, {
+        type: 'doughnut',
+        data: {
+            labels: positions.map(p => p.ticker),
+            datasets: [{
+                data: positions.map(p => p.mktValue),
+                backgroundColor: positions.map((_, i) => colors[i % colors.length] + '40'),
+                borderColor: positions.map((_, i) => colors[i % colors.length]),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: '#64748B', font: { size: 12 } } } }
+        }
+    });
+
+    // PnL chart
+    const pnlCtx = document.getElementById('pnlChart');
+    if (pnlChartInstance) pnlChartInstance.destroy();
+    pnlChartInstance = new Chart(pnlCtx, {
+        type: 'bar',
+        data: {
+            labels: positions.map(p => p.ticker),
+            datasets: [{
+                label: 'PnL',
+                data: positions.map(p => p.pnl),
+                backgroundColor: positions.map(p => p.pnl >= 0 ? '#22C55E30' : '#EF444430'),
+                borderColor: positions.map(p => p.pnl >= 0 ? '#22C55E' : '#EF4444'),
+                borderWidth: 1,
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: '#64748B' }, grid: { color: '#1E293B' } },
+                y: { ticks: { color: '#64748B', callback: v => '$' + v.toLocaleString() }, grid: { color: '#1E293B' } }
+            }
+        }
+    });
+}
+
+async function renderWatchlist(existingPrices) {
+    const wl = getWatchlist();
+    const tbody = document.getElementById('watchlist-body');
+    if (wl.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:32px;">Add tickers to your watchlist</td></tr>';
+        return;
+    }
+
+    const rows = await Promise.all(wl.map(async w => {
+        let price = existingPrices && existingPrices[w.ticker] ? existingPrices[w.ticker] : await fetchPrice(w.ticker);
+        return `
+            <tr>
+                <td class="ticker-name">${w.ticker}</td>
+                <td class="text-muted">${w.type === 'crypto' ? 'Crypto' : 'Stock'}</td>
+                <td>${price ? '$' + fmt(price) : '<span class="text-muted">--</span>'}</td>
+                <td>${price ? '<span style="color:#22C55E;">Live</span>' : '<span class="text-muted">N/A</span>'}</td>
+                <td><button class="btn btn-ghost btn-sm" onclick="removeWatchlistItem('${w.ticker}')">Remove</button></td>
+            </tr>
+        `;
+    }));
+    tbody.innerHTML = rows.join('');
+}
+
+// Close modal on overlay click
+document.getElementById('tradeModal').addEventListener('click', function(e) {
+    if (e.target === this) closeTradeModal();
+});
+
+// Init
+refresh();
+// Auto refresh every 5 min
+setInterval(refresh, 300000);
+</script>
+</body>
+</html>
