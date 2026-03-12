@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepChartt — Portfolio Terminal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #06080F;
+            color: #E0E0E0;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+
+        .header {
+            padding: 24px 32px;
+            border-bottom: 1px solid #141824;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        .logo span { color: #00B4FF; }
+
+        .status {
+            font-size: 12px;
+            color: #4A5068;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .status .dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: #00E676;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 32px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: #0C1019;
+            border: 1px solid #141824;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #4A5068;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #fff;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-value.green { color: #00E676; }
+        .stat-value.blue { color: #00B4FF; }
+        .stat-value.yellow { color: #FFD600; }
+        .stat-value.red { color: #FF5252; }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: #0C1019;
+            border: 1px solid #141824;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .chart-title {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #4A5068;
+            margin-bottom: 16px;
+        }
+
+        .table-card {
+            background: #0C1019;
+            border: 1px solid #141824;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .table-title {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #4A5068;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+        }
+
+        .filter-tab {
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid #1a2035;
+            background: transparent;
+            color: #4A5068;
+            transition: all 0.2s;
+        }
+
+        .filter-tab.active {
+            background: #00B4FF20;
+            border-color: #00B4FF;
+            color: #00B4FF;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        thead th {
+            text-align: left;
+            padding: 10px 12px;
+            color: #4A5068;
+            font-weight: 500;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #141824;
+        }
+
+        tbody td {
+            padding: 12px;
+            border-bottom: 1px solid #0a0f18;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+
+        tbody tr:hover {
+            background: #0f1520;
+        }
+
+        .ticker {
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-crypto {
+            background: #FFD60020;
+            color: #FFD600;
+        }
+
+        .badge-accion {
+            background: #00B4FF20;
+            color: #00B4FF;
+        }
+
+        .badge-ok {
+            background: #00E67620;
+            color: #00E676;
+        }
+
+        .badge-pending {
+            background: #4A506820;
+            color: #4A5068;
+        }
+
+        .positive { color: #00E676; }
+        .negative { color: #FF5252; }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #4A5068;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid #141824;
+            border-top-color: #00B4FF;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 24px;
+            color: #1a2035;
+            font-size: 12px;
+            letter-spacing: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid { grid-template-columns: 1fr; }
+            .container { padding: 16px; }
+            .header { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">DEEP<span>CHARTT</span></div>
+        <div class="status"><span class="dot"></span>PORTFOLIO TERMINAL v1.0</div>
+    </div>
+
+    <div class="container" id="app">
+        <div class="loading">
+            <div class="spinner"></div>
+            Cargando datos...
+        </div>
+    </div>
+
+    <div class="footer">DEEPCHARTT</div>
+
+    <script>
+        const SHEET_CSV = "https://docs.google.com/spreadsheets/d/1-LO1qra60zQCPpw868KKn9fVYuyoN1DkEPoOnyKMPAY/gviz/tq?tqx=out:csv&sheet=Hoja 1";
+
+        async function fetchData() {
+            try {
+                const response = await fetch(SHEET_CSV);
+                const text = await response.text();
+                return parseCSV(text);
+            } catch (e) {
+                console.error("Error fetching data:", e);
+                return [];
+            }
+        }
+
+        function parseCSV(text) {
+            const lines = text.split('\n').filter(l => l.trim());
+            if (lines.length < 2) return [];
+
+            const data = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cols = parseCSVLine(lines[i]);
+                if (cols.length >= 6 && cols[0]) {
+                    data.push({
+                        activo: cols[0].replace(/"/g, ''),
+                        tipo: cols[1].replace(/"/g, ''),
+                        entrada: parseFloat(cols[2]) || 0,
+                        objetivo: parseFloat(cols[3]) || 0,
+                        estadoEntrada: cols[4].replace(/"/g, ''),
+                        estadoObjetivo: cols[5].replace(/"/g, ''),
+                        fecha: cols[6] ? cols[6].replace(/"/g, '') : ''
+                    });
+                }
+            }
+            return data;
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                if (line[i] === '"') {
+                    inQuotes = !inQuotes;
+                } else if (line[i] === ',' && !inQuotes) {
+                    result.push(current);
+                    current = '';
+                } else {
+                    current += line[i];
+                }
+            }
+            result.push(current);
+            return result;
+        }
+
+        function calcStats(data) {
+            const total = data.length;
+            const completados = data.filter(d => d.estadoObjetivo === 'OK').length;
+            const entradaAlcanzada = data.filter(d => d.estadoEntrada === 'OK').length;
+            const pendientes = total - completados;
+            const winRate = total > 0 ? ((completados / total) * 100).toFixed(1) : '0.0';
+
+            let rendimientoTotal = 0;
+            let rendimientoCount = 0;
+            data.forEach(d => {
+                if (d.estadoObjetivo === 'OK' && d.entrada > 0) {
+                    rendimientoTotal += ((d.objetivo - d.entrada) / d.entrada) * 100;
+                    rendimientoCount++;
+                }
+            });
+            const rendimientoPromedio = rendimientoCount > 0 ? (rendimientoTotal / rendimientoCount).toFixed(1) : '0.0';
+
+            return { total, completados, pendientes, winRate, rendimientoPromedio, entradaAlcanzada };
+        }
+
+        function render(data) {
+            const stats = calcStats(data);
+            const app = document.getElementById('app');
+
+            app.innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Analisis</div>
+                        <div class="stat-value blue">${stats.total}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Objetivos Alcanzados</div>
+                        <div class="stat-value green">${stats.completados}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Win Rate</div>
+                        <div class="stat-value ${parseFloat(stats.winRate) >= 50 ? 'green' : 'red'}">${stats.winRate}%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Rendimiento Promedio</div>
+                        <div class="stat-value ${parseFloat(stats.rendimientoPromedio) >= 0 ? 'green' : 'red'}">${stats.rendimientoPromedio}%</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-title">Rendimiento por Analisis</div>
+                        <canvas id="rendimientoChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">Distribucion por Tipo</div>
+                        <canvas id="tipoChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-header">
+                        <div class="table-title">Historial de Analisis</div>
+                        <div class="filter-tabs">
+                            <button class="filter-tab active" onclick="filterTable('todos')">Todos</button>
+                            <button class="filter-tab" onclick="filterTable('activos')">Activos</button>
+                            <button class="filter-tab" onclick="filterTable('completados')">Completados</button>
+                        </div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Activo</th>
+                                <th>Tipo</th>
+                                <th>Entrada</th>
+                                <th>Objetivo</th>
+                                <th>Rendimiento</th>
+                                <th>Entrada</th>
+                                <th>Objetivo</th>
+                                <th>Fecha</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            ${data.map(d => {
+                                const rend = d.entrada > 0 ? ((d.objetivo - d.entrada) / d.entrada * 100).toFixed(1) : '0.0';
+                                return `
+                                <tr data-estado="${d.estadoObjetivo === 'OK' ? 'completado' : 'activo'}">
+                                    <td class="ticker">${d.activo}</td>
+                                    <td><span class="badge badge-${d.tipo === 'crypto' ? 'crypto' : 'accion'}">${d.tipo}</span></td>
+                                    <td>$${d.entrada}</td>
+                                    <td>$${d.objetivo}</td>
+                                    <td class="${parseFloat(rend) >= 0 ? 'positive' : 'negative'}">${rend}%</td>
+                                    <td><span class="badge ${d.estadoEntrada === 'OK' ? 'badge-ok' : 'badge-pending'}">${d.estadoEntrada || 'PENDIENTE'}</span></td>
+                                    <td><span class="badge ${d.estadoObjetivo === 'OK' ? 'badge-ok' : 'badge-pending'}">${d.estadoObjetivo || 'PENDIENTE'}</span></td>
+                                    <td>${d.fecha}</td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            renderCharts(data);
+        }
+
+        function renderCharts(data) {
+            // Rendimiento chart
+            const completados = data.filter(d => d.estadoObjetivo === 'OK');
+            new Chart(document.getElementById('rendimientoChart'), {
+                type: 'bar',
+                data: {
+                    labels: completados.map(d => d.activo),
+                    datasets: [{
+                        label: 'Rendimiento %',
+                        data: completados.map(d => ((d.objetivo - d.entrada) / d.entrada * 100).toFixed(1)),
+                        backgroundColor: completados.map(d =>
+                            ((d.objetivo - d.entrada) / d.entrada) >= 0 ? '#00E67640' : '#FF525240'
+                        ),
+                        borderColor: completados.map(d =>
+                            ((d.objetivo - d.entrada) / d.entrada) >= 0 ? '#00E676' : '#FF5252'
+                        ),
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#4A5068' }, grid: { color: '#141824' } },
+                        y: { ticks: { color: '#4A5068', callback: v => v + '%' }, grid: { color: '#141824' } }
+                    }
+                }
+            });
+
+            // Tipo chart
+            const cryptoCount = data.filter(d => d.tipo === 'crypto').length;
+            const accionCount = data.filter(d => d.tipo === 'accion').length;
+            new Chart(document.getElementById('tipoChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Crypto', 'Acciones'],
+                    datasets: [{
+                        data: [cryptoCount, accionCount],
+                        backgroundColor: ['#FFD60040', '#00B4FF40'],
+                        borderColor: ['#FFD600', '#00B4FF'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#4A5068', font: { size: 12 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function filterTable(filter) {
+            document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.querySelectorAll('#tableBody tr').forEach(row => {
+                if (filter === 'todos') {
+                    row.style.display = '';
+                } else if (filter === 'activos') {
+                    row.style.display = row.dataset.estado === 'activo' ? '' : 'none';
+                } else {
+                    row.style.display = row.dataset.estado === 'completado' ? '' : 'none';
+                }
+            });
+        }
+
+        // Auto-refresh cada 5 minutos
+        async function init() {
+            const data = await fetchData();
+            if (data.length > 0) {
+                render(data);
+            } else {
+                document.getElementById('app').innerHTML = `
+                    <div class="loading" style="color: #4A5068;">
+                        No se encontraron datos. Asegurate de publicar el Google Sheet.
+                    </div>`;
+            }
+        }
+
+        init();
+        setInterval(init, 300000);
+    </script>
+</body>
+</html>
