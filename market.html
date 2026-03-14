@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepChartt — Market Terminal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{--bg:#06080F;--card:#0C1019;--card2:#111827;--border:#141824;--accent:#2563EB;--green:#22C55E;--red:#EF4444;--text:#E2E8F0;--muted:#64748B;--dim:#334155}
+        body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;display:flex;min-height:100vh;overflow:hidden}
+
+        /* SIDEBAR */
+        .sidebar{width:240px;background:#080B14;border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;position:fixed;left:0;top:0;z-index:10}
+        .sidebar-logo{padding:20px 20px 24px;font-size:17px;font-weight:700;letter-spacing:1px;border-bottom:1px solid var(--border)}
+        .sidebar-logo span{color:var(--accent)}
+        .sidebar-section{padding:16px 12px 8px;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--dim)}
+        .sidebar-item{display:flex;align-items:center;gap:10px;padding:10px 20px;color:var(--muted);cursor:pointer;font-size:13px;font-weight:500;transition:all .12s;border-left:3px solid transparent}
+        .sidebar-item:hover{color:var(--text);background:#0D1220}
+        .sidebar-item.active{color:var(--accent);background:#0D1220;border-left-color:var(--accent)}
+        .sidebar-item .count{margin-left:auto;font-size:11px;background:var(--border);padding:1px 7px;border-radius:10px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+        .sidebar-footer{margin-top:auto;padding:16px 20px;font-size:10px;color:var(--dim);font-family:'JetBrains Mono',monospace;border-top:1px solid var(--border)}
+        .search-box{margin:12px;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;font-family:'Inter',sans-serif;outline:none;width:calc(100% - 24px)}
+        .search-box:focus{border-color:var(--accent)}
+        .search-box::placeholder{color:var(--dim)}
+
+        /* MAIN */
+        .main{margin-left:240px;flex:1;height:100vh;overflow-y:auto;padding:0}
+
+        /* HEADER */
+        .top-bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+        .top-bar h1{font-size:16px;font-weight:600}
+        .top-bar h1 span{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px}
+        .timeframe-tabs{display:flex;gap:4px}
+        .tf-tab{padding:5px 12px;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'JetBrains Mono',monospace;transition:all .12s}
+        .tf-tab:hover{border-color:var(--muted);color:var(--text)}
+        .tf-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+        /* CONTENT */
+        .content{padding:20px 24px}
+
+        /* STATS ROW */
+        .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+        .stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+        .stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+        .stat-val{font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace}
+
+        /* TABLE */
+        .table-wrap{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+        .table-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+        .table-title{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+        table{width:100%;border-collapse:collapse}
+        thead th{text-align:left;padding:10px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);font-weight:600;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap}
+        thead th:hover{color:var(--muted)}
+        thead th.sorted{color:var(--accent)}
+        tbody td{padding:10px 14px;font-size:12px;border-bottom:1px solid #0a0e17;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+        tbody tr{cursor:pointer;transition:background .1s}
+        tbody tr:hover{background:#0f1525}
+        .tk{font-weight:600;color:#fff;font-size:13px}
+        .nm{color:var(--muted);font-family:'Inter',sans-serif;font-size:12px}
+        .sc{color:var(--dim);font-family:'Inter',sans-serif;font-size:11px}
+        .pos{color:var(--green)}
+        .neg{color:var(--red)}
+        .na{color:var(--dim)}
+
+        /* DETAIL PANEL */
+        .detail-overlay{display:none;position:fixed;top:0;right:0;width:420px;height:100vh;background:var(--card2);border-left:1px solid var(--border);z-index:20;overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,.5)}
+        .detail-overlay.show{display:block}
+        .detail-header{padding:20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+        .detail-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 8px}
+        .detail-close:hover{color:var(--text)}
+        .detail-ticker{font-size:24px;font-weight:700}
+        .detail-name{font-size:13px;color:var(--muted)}
+        .detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:20px}
+        .detail-item{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px}
+        .detail-item .label{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+        .detail-item .value{font-size:18px;font-weight:700;font-family:'JetBrains Mono',monospace;margin-top:4px}
+
+        /* LOADING */
+        .loading{display:flex;align-items:center;justify-content:center;padding:60px;color:var(--dim)}
+        .spinner{width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin-right:12px}
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        /* RESPONSIVE */
+        @media(max-width:900px){
+            .sidebar{width:56px}.sidebar-logo span,.sidebar-item span,.sidebar-item .count,.sidebar-section,.sidebar-footer,.search-box{display:none}
+            .sidebar-logo{padding:16px 12px;font-size:14px}.sidebar-item{padding:12px 16px;justify-content:center}
+            .main{margin-left:56px}
+            .stats-row{grid-template-columns:repeat(2,1fr)}
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-logo">DEEP<span>CHARTT</span></div>
+    <input type="text" class="search-box" placeholder="Search ticker..." id="searchInput" oninput="handleSearch(this.value)">
+    <div class="sidebar-section">Regions</div>
+    <div id="regionList"></div>
+    <div class="sidebar-footer">Market Terminal v1.0</div>
+</div>
+
+<div class="main">
+    <div class="top-bar">
+        <h1 id="pageTitle">Dashboard <span>Loading...</span></h1>
+        <div class="timeframe-tabs" id="tfTabs"></div>
+    </div>
+    <div class="content" id="content">
+        <div class="loading"><div class="spinner"></div>Loading market data...</div>
+    </div>
+</div>
+
+<div class="detail-overlay" id="detailPanel">
+    <div class="detail-header">
+        <div>
+            <div class="detail-ticker" id="detailTicker"></div>
+            <div class="detail-name" id="detailName"></div>
+        </div>
+        <button class="detail-close" onclick="closeDetail()">&times;</button>
+    </div>
+    <div class="detail-grid" id="detailGrid"></div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const REGIONS = {
+    "United States": [
+        {t:"AAPL",n:"Apple",s:"Technology"},{t:"MSFT",n:"Microsoft",s:"Technology"},{t:"NVDA",n:"Nvidia",s:"Semiconductors"},
+        {t:"GOOGL",n:"Alphabet",s:"Technology"},{t:"AMZN",n:"Amazon",s:"E-commerce"},{t:"META",n:"Meta",s:"Technology"},
+        {t:"TSLA",n:"Tesla",s:"Automotive"},{t:"BRK-B",n:"Berkshire Hathaway",s:"Financials"},{t:"JPM",n:"JPMorgan Chase",s:"Banking"},
+        {t:"V",n:"Visa",s:"Financials"},{t:"JNJ",n:"Johnson & Johnson",s:"Healthcare"},{t:"WMT",n:"Walmart",s:"Retail"},
+        {t:"XOM",n:"ExxonMobil",s:"Energy"},{t:"UNH",n:"UnitedHealth",s:"Healthcare"},{t:"MA",n:"Mastercard",s:"Financials"},
+        {t:"PG",n:"Procter & Gamble",s:"Consumer Staples"},{t:"HD",n:"Home Depot",s:"Retail"},{t:"BAC",n:"Bank of America",s:"Banking"},
+        {t:"COST",n:"Costco",s:"Retail"},{t:"NFLX",n:"Netflix",s:"Entertainment"},{t:"DIS",n:"Walt Disney",s:"Entertainment"},
+        {t:"AMD",n:"AMD",s:"Semiconductors"},{t:"CRM",n:"Salesforce",s:"Technology"},{t:"INTC",n:"Intel",s:"Semiconductors"},
+        {t:"KO",n:"Coca-Cola",s:"Consumer Staples"},{t:"PFE",n:"Pfizer",s:"Healthcare"},{t:"CSCO",n:"Cisco",s:"Technology"},
+        {t:"PEP",n:"PepsiCo",s:"Consumer Staples"},{t:"ORCL",n:"Oracle",s:"Technology"},{t:"ABT",n:"Abbott Labs",s:"Healthcare"},
+        {t:"MCD",n:"McDonald's",s:"Consumer Discretionary"},{t:"NKE",n:"Nike",s:"Consumer Discretionary"},{t:"T",n:"AT&T",s:"Telecom"},
+        {t:"GS",n:"Goldman Sachs",s:"Banking"},{t:"MS",n:"Morgan Stanley",s:"Banking"},{t:"PYPL",n:"PayPal",s:"Fintech"},
+        {t:"UBER",n:"Uber",s:"Technology"},{t:"SQ",n:"Block Inc",s:"Fintech"},{t:"COIN",n:"Coinbase",s:"Fintech"},
+        {t:"PLTR",n:"Palantir",s:"Technology"},{t:"SNOW",n:"Snowflake",s:"Technology"},{t:"NET",n:"Cloudflare",s:"Technology"},
+        {t:"RIVN",n:"Rivian",s:"Automotive"},{t:"SOFI",n:"SoFi",s:"Fintech"},{t:"BA",n:"Boeing",s:"Aerospace"},
+        {t:"CAT",n:"Caterpillar",s:"Industrials"},{t:"GE",n:"GE Aerospace",s:"Aerospace"},{t:"LMT",n:"Lockheed Martin",s:"Aerospace"},
+        {t:"CVX",n:"Chevron",s:"Energy"},{t:"COP",n:"ConocoPhillips",s:"Energy"},
+    ],
+    "Argentina": [
+        {t:"MELI",n:"MercadoLibre",s:"E-commerce"},{t:"GGAL",n:"Grupo Galicia",s:"Banking"},{t:"YPF",n:"YPF",s:"Energy"},
+        {t:"BMA",n:"Banco Macro",s:"Banking"},{t:"GLOB",n:"Globant",s:"Technology"},{t:"PAM",n:"Pampa Energia",s:"Energy"},
+        {t:"CRESY",n:"Cresud",s:"Agriculture"},{t:"TEO",n:"Telecom Argentina",s:"Telecom"},{t:"TGS",n:"Transp. Gas del Sur",s:"Energy"},
+        {t:"LOMA",n:"Loma Negra",s:"Materials"},
+    ],
+    "Brazil": [
+        {t:"VALE",n:"Vale",s:"Mining"},{t:"PBR",n:"Petrobras",s:"Energy"},{t:"ITUB",n:"Itau Unibanco",s:"Banking"},
+        {t:"NU",n:"Nu Holdings",s:"Fintech"},{t:"BBD",n:"Bradesco",s:"Banking"},{t:"ABEV",n:"Ambev",s:"Consumer Staples"},
+        {t:"SBS",n:"Sabesp",s:"Utilities"},{t:"XP",n:"XP Inc",s:"Financials"},{t:"BRBR",n:"BRF",s:"Consumer Staples"},
+        {t:"ERJ",n:"Embraer",s:"Aerospace"},
+    ],
+    "Europe": [
+        {t:"ASML",n:"ASML",s:"Semiconductors"},{t:"SAP",n:"SAP",s:"Technology"},{t:"NVO",n:"Novo Nordisk",s:"Healthcare"},
+        {t:"SHEL",n:"Shell",s:"Energy"},{t:"TTE",n:"TotalEnergies",s:"Energy"},{t:"UL",n:"Unilever",s:"Consumer Staples"},
+        {t:"AZN",n:"AstraZeneca",s:"Healthcare"},{t:"SAN",n:"Santander",s:"Banking"},{t:"RACE",n:"Ferrari",s:"Automotive"},
+        {t:"SPOT",n:"Spotify",s:"Technology"},{t:"SHOP",n:"Shopify",s:"E-commerce"},{t:"DEO",n:"Diageo",s:"Consumer Staples"},
+        {t:"BP",n:"BP",s:"Energy"},{t:"HSBC",n:"HSBC",s:"Banking"},{t:"GSK",n:"GSK",s:"Healthcare"},
+    ],
+    "China & Asia": [
+        {t:"BABA",n:"Alibaba",s:"E-commerce"},{t:"TSM",n:"TSMC",s:"Semiconductors"},{t:"BIDU",n:"Baidu",s:"Technology"},
+        {t:"JD",n:"JD.com",s:"E-commerce"},{t:"PDD",n:"PDD Holdings",s:"E-commerce"},{t:"NIO",n:"NIO",s:"Automotive"},
+        {t:"SONY",n:"Sony",s:"Technology"},{t:"TM",n:"Toyota",s:"Automotive"},{t:"HDB",n:"HDFC Bank",s:"Banking"},
+        {t:"INFY",n:"Infosys",s:"Technology"},{t:"LI",n:"Li Auto",s:"Automotive"},{t:"SE",n:"Sea Limited",s:"Technology"},
+        {t:"GRAB",n:"Grab",s:"Technology"},{t:"XPEV",n:"XPeng",s:"Automotive"},{t:"WIT",n:"Wipro",s:"Technology"},
+    ],
+};
+
+const TF = ["1D","1W","1M","3M","6M","1Y","YTD"];
+const TF_DAYS = {"1D":1,"1W":7,"1M":30,"3M":90,"6M":180,"1Y":365,"YTD":"ytd"};
+let currentRegion = "United States";
+let currentTF = "1D";
+let sortCol = "1D";
+let sortDir = -1;
+let cache = {};
+let allData = {};
+
+// ==================== PRICE FETCHING ====================
+async function fetchPerformance(ticker) {
+    if (cache[ticker]) return cache[ticker];
+    try {
+        const proxy = "https://api.allorigins.win/raw?url=";
+        const url = encodeURIComponent(`https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=1y`);
+        const r = await fetch(proxy + url);
+        const d = await r.json();
+        if (!d.chart || !d.chart.result || !d.chart.result[0]) return null;
+
+        const result = d.chart.result[0];
+        const timestamps = result.timestamp || [];
+        const closes = result.indicators.quote[0].close || [];
+
+        if (closes.length === 0) return null;
+        const current = closes[closes.length - 1];
+        const now = new Date();
+
+        const perf = {};
+        TF.forEach(tf => {
+            let targetTs;
+            if (tf === "YTD") {
+                targetTs = new Date(now.getFullYear(), 0, 1).getTime() / 1000;
+            } else {
+                targetTs = (now.getTime() / 1000) - (TF_DAYS[tf] * 86400);
+            }
+            let closest = null;
+            for (let i = 0; i < timestamps.length; i++) {
+                if (timestamps[i] >= targetTs && closes[i] != null) {
+                    closest = closes[i];
+                    break;
+                }
+            }
+            if (closest && closest !== 0) {
+                perf[tf] = ((current - closest) / closest) * 100;
+            } else {
+                perf[tf] = null;
+            }
+        });
+
+        perf._price = current;
+        cache[ticker] = perf;
+        return perf;
+    } catch (e) {
+        return null;
+    }
+}
+
+async function loadRegion(region) {
+    const companies = REGIONS[region];
+    if (!companies) return;
+
+    currentRegion = region;
+    document.getElementById('pageTitle').innerHTML = `${region} <span>Loading ${companies.length} companies...</span>`;
+    document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div>Loading market data...</div>';
+
+    updateSidebar();
+
+    const batchSize = 5;
+    const results = [];
+
+    for (let i = 0; i < companies.length; i += batchSize) {
+        const batch = companies.slice(i, i + batchSize);
+        const batchResults = await Promise.all(batch.map(async c => {
+            const perf = await fetchPerformance(c.t);
+            return { ...c, perf: perf || {} };
+        }));
+        results.push(...batchResults);
+
+        // Progressive render
+        allData[region] = results;
+        renderTable(results);
+        document.getElementById('pageTitle').innerHTML = `${region} <span>${results.length}/${companies.length} loaded</span>`;
+    }
+
+    allData[region] = results;
+    document.getElementById('pageTitle').innerHTML = `${region} <span>${results.length} companies</span>`;
+    renderStats(results);
+    renderTable(results);
+}
+
+// ==================== RENDER ====================
+function fmtPct(val) {
+    if (val == null || isNaN(val)) return '<span class="na">—</span>';
+    const sign = val >= 0 ? '+' : '';
+    const cls = val >= 0 ? 'pos' : 'neg';
+    return `<span class="${cls}">${sign}${val.toFixed(1)}%</span>`;
+}
+
+function renderStats(data) {
+    const valid = data.filter(d => d.perf && d.perf[currentTF] != null);
+    const gains = valid.filter(d => d.perf[currentTF] >= 0).length;
+    const losses = valid.length - gains;
+    const avg = valid.length > 0 ? valid.reduce((s, d) => s + d.perf[currentTF], 0) / valid.length : 0;
+    const best = valid.length > 0 ? valid.reduce((a, b) => (a.perf[currentTF] > b.perf[currentTF] ? a : b)) : null;
+
+    const statsHTML = `
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-label">Companies</div>
+                <div class="stat-val" style="color:var(--accent)">${data.length}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Gainers / Losers</div>
+                <div class="stat-val"><span style="color:var(--green)">${gains}</span> <span style="color:var(--dim)">/</span> <span style="color:var(--red)">${losses}</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg Return (${currentTF})</div>
+                <div class="stat-val" style="color:${avg >= 0 ? 'var(--green)' : 'var(--red)'}">${avg >= 0 ? '+' : ''}${avg.toFixed(1)}%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Top Performer</div>
+                <div class="stat-val" style="color:var(--green);font-size:16px">${best ? best.t + ' ' + fmtPct(best.perf[currentTF]) : '—'}</div>
+            </div>
+        </div>
+    `;
+
+    const content = document.getElementById('content');
+    const tableWrap = content.querySelector('.table-wrap');
+    if (tableWrap) {
+        const existing = content.querySelector('.stats-row');
+        if (existing) existing.outerHTML = statsHTML;
+        else tableWrap.insertAdjacentHTML('beforebegin', statsHTML);
+    }
+}
+
+function renderTable(data) {
+    const sorted = [...data].sort((a, b) => {
+        const aVal = a.perf && a.perf[sortCol] != null ? a.perf[sortCol] : -9999;
+        const bVal = b.perf && b.perf[sortCol] != null ? b.perf[sortCol] : -9999;
+        return (bVal - aVal) * sortDir;
+    });
+
+    let html = `
+        <div class="stats-row">${document.querySelector('.stats-row')?.innerHTML || ''}</div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr>
+                    <th style="cursor:default">#</th>
+                    <th style="cursor:default">Ticker</th>
+                    <th style="cursor:default">Company</th>
+                    <th style="cursor:default">Sector</th>
+                    ${TF.map(tf => `<th class="${sortCol === tf ? 'sorted' : ''}" onclick="setSortCol('${tf}')">${tf} ${sortCol === tf ? (sortDir === -1 ? '↓' : '↑') : ''}</th>`).join('')}
+                </tr></thead>
+                <tbody>
+    `;
+
+    sorted.forEach((d, i) => {
+        html += `<tr onclick="showDetail('${d.t}')">
+            <td class="na">${i + 1}</td>
+            <td class="tk">${d.t}</td>
+            <td class="nm">${d.n}</td>
+            <td class="sc">${d.s}</td>
+            ${TF.map(tf => `<td>${fmtPct(d.perf ? d.perf[tf] : null)}</td>`).join('')}
+        </tr>`;
+    });
+
+    html += '</tbody></table></div>';
+    document.getElementById('content').innerHTML = html;
+    renderStats(data);
+}
+
+function setSortCol(tf) {
+    if (sortCol === tf) sortDir *= -1;
+    else { sortCol = tf; sortDir = -1; }
+    const data = allData[currentRegion] || [];
+    renderTable(data);
+}
+
+// ==================== DETAIL PANEL ====================
+function showDetail(ticker) {
+    const panel = document.getElementById('detailPanel');
+    const companies = REGIONS[currentRegion] || [];
+    const company = companies.find(c => c.t === ticker);
+    const perf = cache[ticker] || {};
+
+    document.getElementById('detailTicker').textContent = ticker;
+    document.getElementById('detailName').textContent = company ? `${company.n} • ${company.s}` : ticker;
+
+    let gridHTML = '';
+    TF.forEach(tf => {
+        const val = perf[tf];
+        const color = val == null ? 'var(--dim)' : val >= 0 ? 'var(--green)' : 'var(--red)';
+        gridHTML += `<div class="detail-item">
+            <div class="label">${tf}</div>
+            <div class="value" style="color:${color}">${val != null ? (val >= 0 ? '+' : '') + val.toFixed(2) + '%' : '—'}</div>
+        </div>`;
+    });
+
+    if (perf._price) {
+        gridHTML += `<div class="detail-item" style="grid-column:span 2">
+            <div class="label">Current Price</div>
+            <div class="value" style="color:var(--text)">$${perf._price.toFixed(2)}</div>
+        </div>`;
+    }
+
+    document.getElementById('detailGrid').innerHTML = gridHTML;
+    panel.classList.add('show');
+}
+
+function closeDetail() {
+    document.getElementById('detailPanel').classList.remove('show');
+}
+
+// ==================== SIDEBAR ====================
+function updateSidebar() {
+    const list = document.getElementById('regionList');
+    list.innerHTML = Object.keys(REGIONS).map(r =>
+        `<div class="sidebar-item ${r === currentRegion ? 'active' : ''}" onclick="loadRegion('${r}')">
+            <span>${r}</span>
+            <span class="count">${REGIONS[r].length}</span>
+        </div>`
+    ).join('');
+}
+
+function renderTFTabs() {
+    document.getElementById('tfTabs').innerHTML = TF.map(tf =>
+        `<button class="tf-tab ${tf === currentTF ? 'active' : ''}" onclick="setTF('${tf}')">${tf}</button>`
+    ).join('');
+}
+
+function setTF(tf) {
+    currentTF = tf;
+    sortCol = tf;
+    sortDir = -1;
+    renderTFTabs();
+    const data = allData[currentRegion] || [];
+    if (data.length > 0) {
+        renderTable(data);
+        renderStats(data);
+    }
+}
+
+// ==================== SEARCH ====================
+function handleSearch(query) {
+    if (!query.trim()) {
+        const data = allData[currentRegion] || [];
+        renderTable(data);
+        return;
+    }
+    query = query.toUpperCase();
+    const all = [];
+    Object.values(REGIONS).forEach(companies => {
+        companies.forEach(c => {
+            if (c.t.includes(query) || c.n.toUpperCase().includes(query)) {
+                const existing = allData[currentRegion]?.find(d => d.t === c.t);
+                all.push(existing || { ...c, perf: cache[c.t] || {} });
+            }
+        });
+    });
+
+    if (all.length > 0) {
+        let html = `<div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>Ticker</th><th>Company</th><th>Sector</th>
+            ${TF.map(tf => `<th>${tf}</th>`).join('')}</tr></thead><tbody>`;
+        all.forEach((d, i) => {
+            html += `<tr onclick="showDetail('${d.t}')">
+                <td class="na">${i + 1}</td><td class="tk">${d.t}</td><td class="nm">${d.n}</td><td class="sc">${d.s}</td>
+                ${TF.map(tf => `<td>${fmtPct(d.perf ? d.perf[tf] : null)}</td>`).join('')}
+            </tr>`;
+        });
+        html += '</tbody></table></div>';
+        document.getElementById('content').innerHTML = html;
+        document.getElementById('pageTitle').innerHTML = `Search <span>${all.length} results for "${query}"</span>`;
+    }
+}
+
+// ==================== KEYBOARD ====================
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeDetail();
+    if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        document.getElementById('searchInput').focus();
+    }
+});
+
+// ==================== INIT ====================
+updateSidebar();
+renderTFTabs();
+loadRegion("United States");
+</script>
+</body>
+</html>
